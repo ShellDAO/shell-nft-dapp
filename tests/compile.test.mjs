@@ -1,8 +1,32 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { copyFile, mkdir, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import test from "node:test";
 import { decodeFunctionData } from "viem";
 import { encodeMint } from "../scripts/lib/contract.mjs";
 import { compileShellNft } from "../scripts/compile.mjs";
+import { repoRoot } from "../scripts/lib/paths.mjs";
+
+test("compile CLI writes the artifact in a checkout with spaces only on direct execution", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "shell nft "));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  for (const file of ["scripts/compile.mjs", "scripts/lib/paths.mjs", "contracts/ShellNft.sol"]) {
+    await mkdir(join(root, dirname(file)), { recursive: true });
+    await copyFile(join(repoRoot, file), join(root, file));
+  }
+  await symlink(join(repoRoot, "node_modules"), join(root, "node_modules"), "junction");
+
+  const output = join(root, "artifacts/ShellNft.compiled.json");
+  execFileSync(process.execPath, ["--input-type=module", "-e", 'import "./scripts/compile.mjs"'], { cwd: root });
+  await assert.rejects(readFile(output), { code: "ENOENT" });
+
+  execFileSync(process.execPath, ["scripts/compile.mjs"], { cwd: root });
+  const artifact = JSON.parse(await readFile(output, "utf8"));
+  assert.equal(artifact.contractName, "ShellNft");
+  assert.match(artifact.bytecode, /^0x[0-9a-f]+$/i);
+});
 
 test("compileShellNft returns ShellNft ABI and bytecode without writing", async () => {
   const artifact = await compileShellNft({ write: false });
