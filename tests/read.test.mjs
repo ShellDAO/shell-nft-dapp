@@ -27,3 +27,19 @@ test("read CLI runs from a path with spaces but stays idle on import", async (t)
   assert.equal(direct.status, 1, direct.stderr);
   assert.match(direct.stderr, /SHELL_CHAIN_ID must be a positive decimal integer/);
 });
+
+test("read CLI rejects an explicit empty token ID but allows omission", () => {
+  const options = {
+    cwd: repoRoot,
+    encoding: "utf8",
+    env: { ...process.env, SHELL_CHAIN_ID: "invalid" },
+  };
+  const empty = spawnSync(process.execPath, ["scripts/read.mjs", ""], options);
+  assert.equal(empty.status, 1, empty.stderr);
+  assert.match(empty.stderr, /tokenId must be a non-negative decimal integer/);
+
+  // An omitted ID should pass token validation and reach configuration.
+  const omitted = spawnSync(process.execPath, ["scripts/read.mjs"], options);
+  assert.equal(omitted.status, 1, omitted.stderr);
+  assert.match(omitted.stderr, /SHELL_CHAIN_ID must be a positive decimal integer/);
+});

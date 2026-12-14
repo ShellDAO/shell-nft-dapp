@@ -34,7 +34,7 @@ export async function readShellNft({ tokenId = 1n } = {}) {
 }
 
 if (fileURLToPath(import.meta.url) === process.argv[1]) {
-  const tokenId = process.argv[2] ? parseTokenId(process.argv[2]) : 1n;
+  const tokenId = parseTokenId(process.argv[2] ?? "1");
   const result = await readShellNft({ tokenId });
   console.log(`contract: ${result.contractAddress}`);
   console.log(`totalSupply: ${result.totalSupply.toString()}`);
