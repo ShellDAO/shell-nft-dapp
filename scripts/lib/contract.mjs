@@ -1,5 +1,5 @@
 import { encodeFunctionData, decodeFunctionResult } from "shell-sdk/contracts";
-import { parseAbi } from "viem";
+import { maxUint256, parseAbi } from "viem";
 
 export const shellNftAbi = parseAbi([
   "constructor(string name,string symbol)",
@@ -20,15 +20,17 @@ export function assertShellAddress(value, fieldName = "value") {
 }
 
 export function parseTokenId(value, fieldName = "tokenId") {
-  if (typeof value === "bigint") {
-    if (value < 0n) throw new Error(`${fieldName} must be a non-negative integer`);
-    return value;
+  let id = value;
+  if (typeof id !== "bigint") {
+    const text = String(value ?? "").trim();
+    if (!/^(0|[1-9][0-9]*)$/.test(text)) {
+      throw new Error(`${fieldName} must be a non-negative decimal integer`);
+    }
+    id = BigInt(text);
   }
-  const text = String(value ?? "").trim();
-  if (!/^(0|[1-9][0-9]*)$/.test(text)) {
-    throw new Error(`${fieldName} must be a non-negative decimal integer`);
-  }
-  return BigInt(text);
+  if (id < 0n) throw new Error(`${fieldName} must be a non-negative integer`);
+  if (id > maxUint256) throw new Error(`${fieldName} must fit in uint256`);
+  return id;
 }
 
 export function encodeMint(to, uri) {
