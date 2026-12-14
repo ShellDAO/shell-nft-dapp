@@ -17,6 +17,13 @@ const ABI = parseAbi([
   "function totalSupply() view returns (uint256)",
 ]);
 
+type ReadResult = {
+  key: string;
+  supply: string;
+  owner: string;
+  uri: string;
+};
+
 type LogEntry = {
   id: number;
   level: "info" | "ok" | "error";
@@ -43,9 +50,10 @@ export default function App() {
   const [tokenId, setTokenId] = useState("1");
   const [busy, setBusy] = useState(false);
   const [logs, setLogs] = useState<LogEntry[]>([]);
-  const [lastOwner, setLastOwner] = useState("");
-  const [lastSupply, setLastSupply] = useState("");
-  const [lastUri, setLastUri] = useState("");
+  const [lastRead, setLastRead] = useState<ReadResult | null>(null);
+
+  const readKey = JSON.stringify([rpcUrl, chainId, contractAddress, tokenId]);
+  const result = lastRead?.key === readKey ? lastRead : null;
 
   const canTransact = useMemo(() => keystoreJson.trim() && password.trim() && Number(chainId) > 0, [keystoreJson, password, chainId]);
 
@@ -123,6 +131,7 @@ export default function App() {
   }
 
   async function read() {
+    setLastRead(null);
     let id: bigint;
     try {
       id = parseTokenId(tokenId, "Token ID");
@@ -137,9 +146,7 @@ export default function App() {
       const total = await readContract({ provider, address: contract, abi: ABI, functionName: "totalSupply" });
       const owner = await readContract({ provider, address: contract, abi: ABI, functionName: "ownerOf", args: [id] });
       const uri = await readContract({ provider, address: contract, abi: ABI, functionName: "tokenURI", args: [id] });
-      setLastSupply(String(total));
-      setLastOwner(String(owner));
-      setLastUri(String(uri));
+      setLastRead({ key: readKey, supply: String(total), owner: String(owner), uri: String(uri) });
     });
   }
 
@@ -206,11 +213,11 @@ export default function App() {
             </div>
             <dl className="results">
               <dt>Total Supply</dt>
-              <dd>{lastSupply || "-"}</dd>
+              <dd>{result?.supply || "-"}</dd>
               <dt>Owner</dt>
-              <dd>{lastOwner || "-"}</dd>
+              <dd>{result?.owner || "-"}</dd>
               <dt>Token URI</dt>
-              <dd>{lastUri || "-"}</dd>
+              <dd>{result?.uri || "-"}</dd>
             </dl>
           </section>
 
