@@ -66,16 +66,14 @@ export default function App() {
     return decryptKeystore(keystore, password);
   }
 
-  async function run<T>(label: string, fn: () => Promise<T>) {
+  async function run(label: string, fn: () => Promise<void>) {
     setBusy(true);
     log("info", label);
     try {
-      const result = await fn();
+      await fn();
       log("ok", `${label} complete`);
-      return result;
     } catch (error) {
       log("error", error instanceof Error ? error.message : String(error));
-      throw error;
     } finally {
       setBusy(false);
     }
