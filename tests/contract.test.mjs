@@ -31,6 +31,9 @@ test("parseTokenId accepts non-negative decimal ids only", () => {
   assert.equal(parseTokenId(0n), 0n);
   assert.equal(parseTokenId(" 42 "), 42n);
   assert.throws(() => parseTokenId(""), /non-negative decimal integer/);
+  for (const input of ["   ", "0x2", "01"]) {
+    assert.throws(() => parseTokenId(input, "Token ID"), /Token ID must be a non-negative decimal integer/);
+  }
   assert.throws(() => parseTokenId("-1"), /non-negative decimal integer/);
   assert.throws(() => parseTokenId("1.5"), /non-negative decimal integer/);
   assert.throws(() => parseTokenId(-1n), /non-negative integer/);

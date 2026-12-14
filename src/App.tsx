@@ -7,6 +7,7 @@ import {
   writeContract,
   type ShellContractArtifact,
 } from "shell-sdk/contracts";
+import { parseTokenId } from "../scripts/lib/token-id.mjs";
 
 const ABI = parseAbi([
   "constructor(string name,string symbol)",
@@ -122,10 +123,17 @@ export default function App() {
   }
 
   async function read() {
+    let id: bigint;
+    try {
+      id = parseTokenId(tokenId, "Token ID");
+    } catch (error) {
+      log("error", error instanceof Error ? error.message : String(error));
+      return;
+    }
+
     await run("Reading NFT", async () => {
       const contract = assertShellAddress(contractAddress, "contractAddress");
       const provider = createShellProvider({ rpcHttpUrl: rpcUrl });
-      const id = BigInt(tokenId || "1");
       const total = await readContract({ provider, address: contract, abi: ABI, functionName: "totalSupply" });
       const owner = await readContract({ provider, address: contract, abi: ABI, functionName: "ownerOf", args: [id] });
       const uri = await readContract({ provider, address: contract, abi: ABI, functionName: "tokenURI", args: [id] });
