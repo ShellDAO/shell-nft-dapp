@@ -20,6 +20,9 @@ export function assertShellAddress(value, fieldName = "value") {
 }
 
 export function parseTokenId(value, fieldName = "tokenId") {
+  if (typeof value === "number" && !Number.isSafeInteger(value)) {
+    throw new Error(`${fieldName} must be a safe integer when passed as a number. Use a decimal string or bigint for larger IDs.`);
+  }
   let id = value;
   if (typeof id !== "bigint") {
     const text = String(value ?? "").trim();
