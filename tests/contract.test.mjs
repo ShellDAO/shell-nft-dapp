@@ -36,6 +36,15 @@ test("parseTokenId accepts non-negative decimal ids only", () => {
   assert.throws(() => parseTokenId(-1n), /non-negative integer/);
 });
 
+test("parseTokenId enforces the uint256 limit for bigint and decimal inputs", () => {
+  const limit = 2n ** 256n;
+  const max = limit - 1n;
+  assert.equal(parseTokenId(max), max);
+  assert.equal(parseTokenId(max.toString()), max);
+  assert.throws(() => parseTokenId(limit), /tokenId must fit in uint256/);
+  assert.throws(() => parseTokenId(limit.toString(), "id"), /id must fit in uint256/);
+});
+
 test("ABI helpers reject malformed token ids before encoding", () => {
   assert.throws(() => encodeOwnerOf(""), /tokenId/);
   assert.throws(() => encodeTokenUri("-1"), /tokenId/);
