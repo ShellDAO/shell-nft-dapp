@@ -36,6 +36,17 @@ test("parseTokenId accepts non-negative decimal ids only", () => {
   assert.throws(() => parseTokenId(-1n), /non-negative integer/);
 });
 
+test("parseTokenId requires exact inputs above the safe number range", () => {
+  const exact = 9007199254740993n;
+  const rounded = Number(exact);
+  assert.equal(parseTokenId(Number.MAX_SAFE_INTEGER), BigInt(Number.MAX_SAFE_INTEGER));
+  assert.equal(parseTokenId(exact.toString()), exact);
+  assert.equal(encodeOwnerOf(exact), encodeOwnerOf(exact.toString()));
+  assert.throws(() => parseTokenId(rounded, "id"), /id must be a safe integer/);
+  assert.throws(() => encodeOwnerOf(rounded), /tokenId must be a safe integer/);
+  assert.throws(() => encodeTokenUri(rounded), /tokenId must be a safe integer/);
+});
+
 test("parseTokenId enforces the uint256 limit for bigint and decimal inputs", () => {
   const limit = 2n ** 256n;
   const max = limit - 1n;
