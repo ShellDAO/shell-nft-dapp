@@ -1,9 +1,9 @@
-import { fileURLToPath } from "node:url";
 import { createShellProvider } from "shell-sdk";
 import { readContract } from "shell-sdk/contracts";
 import { parseTokenId, shellNftAbi } from "./lib/contract.mjs";
 import { resolveContractAddress } from "./lib/deployment.mjs";
 import { readConfig } from "./lib/env.mjs";
+import { isMain } from "./lib/paths.mjs";
 
 export async function readShellNft({ tokenId = 1n } = {}) {
   const config = await readConfig();
@@ -33,7 +33,7 @@ export async function readShellNft({ tokenId = 1n } = {}) {
   return { contractAddress, tokenId: parsedTokenId, totalSupply, owner, tokenUri };
 }
 
-if (fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isMain(import.meta)) {
   const tokenId = parseTokenId(process.argv[2] ?? "1");
   const result = await readShellNft({ tokenId });
   console.log(`contract: ${result.contractAddress}`);
