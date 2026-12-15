@@ -11,7 +11,7 @@ import { encodeAbiParameters } from "viem";
 import { encodeOwnerOf, encodeTokenUri, encodeTotalSupply } from "../scripts/lib/contract.mjs";
 import { repoRoot } from "../scripts/lib/paths.mjs";
 
-test("read CLI runs from a path with spaces but stays idle on import", async (t) => {
+test("read CLI runs through direct and linked paths with spaces but stays idle on import", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "shell nft "));
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, "scripts"));
@@ -28,9 +28,13 @@ test("read CLI runs from a path with spaces but stays idle on import", async (t)
   const imported = spawnSync(process.execPath, ["--input-type=module", "-e", 'import "./scripts/read.mjs"'], options);
   assert.equal(imported.status, 0, imported.stderr);
 
-  const direct = spawnSync(process.execPath, ["scripts/read.mjs", "1"], options);
-  assert.equal(direct.status, 1, direct.stderr);
-  assert.match(direct.stderr, /SHELL_CHAIN_ID must be a positive decimal integer/);
+  await symlink(join(root, "scripts"), join(root, "linked scripts"), "junction");
+  const linked = join("linked scripts", "read.mjs");
+  for (const args of [["scripts/read.mjs"], [linked], ["--preserve-symlinks-main", linked]]) {
+    const direct = spawnSync(process.execPath, [...args, "1"], options);
+    assert.equal(direct.status, 1, direct.stderr);
+    assert.match(direct.stderr, /SHELL_CHAIN_ID must be a positive decimal integer/);
+  }
 });
 
 test("read CLI rejects an explicit empty token ID but allows omission", () => {
