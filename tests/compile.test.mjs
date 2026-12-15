@@ -26,6 +26,14 @@ test("compile CLI writes the artifact in a checkout with spaces only on direct e
   const artifact = JSON.parse(await readFile(output, "utf8"));
   assert.equal(artifact.contractName, "ShellNft");
   assert.match(artifact.bytecode, /^0x[0-9a-f]+$/i);
+
+  await symlink(join(root, "scripts"), join(root, "linked scripts"), "junction");
+  for (const flags of [[], ["--preserve-symlinks-main"]]) {
+    await rm(output);
+    execFileSync(process.execPath, [...flags, join("linked scripts", "compile.mjs")], { cwd: root });
+    const linked = JSON.parse(await readFile(output, "utf8"));
+    assert.equal(linked.bytecode, artifact.bytecode);
+  }
 });
 
 test("compileShellNft returns ShellNft ABI and bytecode without writing", async () => {
