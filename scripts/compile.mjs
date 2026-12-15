@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, realpath } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { compileSolidity, saveContractArtifact } from "shell-sdk/contracts/compiler";
 import { artifactPath, contractPath } from "./lib/paths.mjs";
@@ -15,7 +15,16 @@ export async function compileShellNft({ write = true, outputPath = artifactPath 
   return artifact;
 }
 
-if (fileURLToPath(import.meta.url) === process.argv[1]) {
+// On Node 20, argv can retain a symlink that the module loader resolved.
+async function isMain() {
+  if (import.meta.main !== undefined) return import.meta.main;
+  const entry = process.argv[1];
+  if (!entry) return false;
+  const filename = fileURLToPath(import.meta.url);
+  return entry === filename || (await realpath(entry).catch(() => undefined)) === filename;
+}
+
+if (await isMain()) {
   const artifact = await compileShellNft();
   console.log(`compiled ${artifactPath}`);
   console.log(`contract=${artifact.contractName} bytecode=${(artifact.bytecode.length - 2) / 2} bytes`);
