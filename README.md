@@ -93,6 +93,11 @@ npm run mint -- ipfs://example/shell-nft-1.json
 npm run read -- 1
 ```
 
+The `read` and `mint` commands use `SHELL_NFT_CONTRACT` when set. Otherwise,
+they load the address from `deployments/local.json`. If the file records a
+chain ID, it must match `SHELL_CHAIN_ID`. After switching networks, verify
+the address manually for older files that lack a chain ID.
+
 ## Browser flow
 
 ```bash
