@@ -1,8 +1,9 @@
 export async function rpcRequest(url, method, params) {
+  const request = { jsonrpc: "2.0", id: 1, method, params };
   const response = await fetch(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    body: JSON.stringify(request),
   });
   if (!response.ok) {
     throw new Error(`rpc request failed: ${response.status} ${response.statusText}`);
@@ -20,6 +21,12 @@ export async function rpcRequest(url, method, params) {
     const code = body.error.code ?? "unknown";
     const message = body.error.message ?? "unknown error";
     throw new Error(`rpc error [${code}] ${message}`);
+  }
+  if (body.jsonrpc !== request.jsonrpc) {
+    throw new Error("rpc response has a missing or incorrect JSON-RPC version");
+  }
+  if (body.id !== request.id) {
+    throw new Error("rpc response ID does not match the request");
   }
   if (!Object.hasOwn(body, "result")) {
     throw new Error("rpc response missing result");
