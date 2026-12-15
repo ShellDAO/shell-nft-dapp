@@ -54,3 +54,20 @@ test("rpcRequest includes fallback JSON-RPC error details", async () => {
     await assert.rejects(() => rpcRequest(url, "eth_chainId", []), /rpc error \[unknown\] unknown error/);
   });
 });
+
+for (const [name, envelope, expected] of [
+  ["missing version", { id: 1 }, /JSON-RPC version/],
+  ["wrong version", { jsonrpc: "1.0", id: 1 }, /JSON-RPC version/],
+  ["missing ID", { jsonrpc: "2.0" }, /response ID/],
+  ["wrong ID", { jsonrpc: "2.0", id: 2 }, /response ID/],
+  ["string ID for a numeric request", { jsonrpc: "2.0", id: "1" }, /response ID/],
+]) {
+  test(`rpcRequest rejects a result with a ${name}`, async () => {
+    await withRpcServer((_request, response) => {
+      response.setHeader("content-type", "application/json");
+      response.end(JSON.stringify({ ...envelope, result: "0x539" }));
+    }, async (url) => {
+      await assert.rejects(() => rpcRequest(url, "eth_chainId", []), expected);
+    });
+  });
+}
