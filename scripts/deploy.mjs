@@ -4,7 +4,7 @@ import { createShellProvider } from "shell-sdk";
 import { deployContract } from "shell-sdk/contracts";
 import { compileShellNft } from "./compile.mjs";
 import { readConfig } from "./lib/env.mjs";
-import { deploymentPath } from "./lib/paths.mjs";
+import { deploymentPath, isMain } from "./lib/paths.mjs";
 import { getBalance, getChainId, loadSigner } from "./lib/wallet.mjs";
 
 export async function deployShellNft() {
@@ -52,7 +52,7 @@ export async function deployShellNft() {
   return deployment;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta)) {
   const deployment = await deployShellNft();
   console.log(`deployed ShellNft: ${deployment.contractAddress}`);
   console.log(`tx: ${deployment.deployTxHash}`);
