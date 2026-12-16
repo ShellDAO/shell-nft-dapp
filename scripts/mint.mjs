@@ -3,6 +3,7 @@ import { writeContract } from "shell-sdk/contracts";
 import { shellNftAbi } from "./lib/contract.mjs";
 import { resolveContractAddress } from "./lib/deployment.mjs";
 import { readConfig } from "./lib/env.mjs";
+import { isMain } from "./lib/paths.mjs";
 import { loadSigner } from "./lib/wallet.mjs";
 
 export async function mintShellNft({ tokenUri } = {}) {
@@ -27,7 +28,7 @@ export async function mintShellNft({ tokenUri } = {}) {
   return { hash, receipt, owner, tokenUri: uri, contractAddress };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta)) {
   const result = await mintShellNft({ tokenUri: process.argv[2] });
   console.log(`minted to: ${result.owner}`);
   console.log(`tokenURI: ${result.tokenUri}`);
