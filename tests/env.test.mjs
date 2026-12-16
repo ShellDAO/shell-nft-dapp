@@ -9,17 +9,18 @@ test("loadDotEnv only supplies defaults for unset variables", async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "shell-nft-env-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
   const filePath = path.join(dir, ".env");
-  await writeFile(filePath, "SHELL_CHAIN_ID=1337\n");
+  await writeFile(filePath, "SHELL_CHAIN_ID=1337\nNFT_UNRELATED_SETTING=ignored\n");
 
-  const original = process.env.SHELL_CHAIN_ID;
+  const original = process.env;
   t.after(() => {
-    if (original === undefined) delete process.env.SHELL_CHAIN_ID;
-    else process.env.SHELL_CHAIN_ID = original;
+    process.env = original;
   });
-
+  process.env = { ...original };
   delete process.env.SHELL_CHAIN_ID;
+  delete process.env.NFT_UNRELATED_SETTING;
   await loadDotEnv(filePath);
   assert.equal(process.env.SHELL_CHAIN_ID, "1337");
+  assert.equal(process.env.NFT_UNRELATED_SETTING, undefined);
 
   process.env.SHELL_CHAIN_ID = "42";
   await loadDotEnv(filePath);

@@ -2,6 +2,15 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { repoRoot } from "./paths.mjs";
 
+const configKeys = [
+  "SHELL_RPC_URL",
+  "SHELL_CHAIN_ID",
+  "SHELL_KEYSTORE_PATH",
+  "SHELL_KEYSTORE_PASSWORD",
+  "NFT_BASE_URI",
+  "SHELL_NFT_CONTRACT",
+];
+
 export async function loadDotEnv(filePath = path.join(repoRoot, ".env")) {
   let content = "";
   try {
@@ -16,12 +25,14 @@ export async function loadDotEnv(filePath = path.join(repoRoot, ".env")) {
     if (!trimmed || trimmed.startsWith("#")) continue;
     const index = trimmed.indexOf("=");
     if (index <= 0) continue;
-    const key = trimmed.slice(0, index).trim();
+    const fileKey = trimmed.slice(0, index).trim();
+    const key = configKeys.find((name) => name === fileKey);
+    if (!key || process.env[key] !== undefined) continue;
     let value = trimmed.slice(index + 1).trim();
     if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
       value = value.slice(1, -1);
     }
-    if (process.env[key] === undefined) process.env[key] = value;
+    process.env[key] = value;
   }
 }
 
