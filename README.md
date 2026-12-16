@@ -83,6 +83,10 @@ npm run compile
 npm run smoke
 ```
 
+Leave `SHELL_NFT_CONTRACT` empty for `npm run smoke`. The test stops before
+deployment if an override in the environment or `.env` would direct the mint
+and read steps to an existing contract.
+
 The smoke test deploys `ShellNft`, mints token `1` to the signer address, then verifies `totalSupply`, `ownerOf(1)`, and `tokenURI(1)` through `eth_call`.
 All of those actions go through `shell-sdk/contracts` rather than local
 transaction-building or ABI plumbing.

@@ -9,6 +9,11 @@ import { deployShellNft } from "./deploy.mjs";
 import { mintShellNft } from "./mint.mjs";
 import { readShellNft } from "./read.mjs";
 
+const config = await readConfig();
+if (config.contractAddress) {
+  throw new Error("SHELL_NFT_CONTRACT must be empty for smoke to use its new deployment");
+}
+
 const deployment = await deployShellNft();
 const minted = await mintShellNft({ tokenUri: "ipfs://example/shell-nft-1.json" });
 const read = await readShellNft({ tokenId: 1n });
@@ -30,7 +35,6 @@ assert.deepEqual(transfer.topics.map((topic) => topic.toLowerCase()), [
 assert.equal(transfer.data, "0x");
 
 await assert.rejects(mintShellNft({ tokenUri: "" }), /contract write reverted/);
-const config = await readConfig();
 await assert.rejects(writeContract({
   provider: createShellProvider({ rpcHttpUrl: config.rpcUrl }),
   signer: await loadSigner(config),
