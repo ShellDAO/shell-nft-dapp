@@ -72,6 +72,10 @@ SHELL_KEYSTORE_PASSWORD=dev-password
 NFT_BASE_URI=ipfs://example/
 ```
 
+The CLI reads defaults from `.env` only for variables that are unset. An
+explicitly empty `SHELL_CHAIN_ID` fails validation even if `.env` contains a
+valid chain ID.
+
 ## CLI flow
 
 ```bash
