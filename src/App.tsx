@@ -124,6 +124,7 @@ export default function App() {
         wait: true,
         timeoutMs: 180_000,
       });
+      setLastRead(null);
       log("ok", `mint tx ${result.hash}`);
     });
   }
