@@ -28,6 +28,24 @@ test("rpcRequest returns JSON-RPC result", async () => {
   });
 });
 
+test("rpcRequest preserves the timeout when a response body stalls", async (t) => {
+  const controller = new AbortController();
+  const timeout = new DOMException("RPC deadline exceeded", "TimeoutError");
+  t.mock.method(AbortSignal, "timeout", () => controller.signal);
+  t.mock.method(globalThis, "fetch", async (_url, { signal }) => {
+    assert.equal(signal, controller.signal);
+    return {
+      ok: true,
+      async json() {
+        controller.abort(timeout);
+        throw new DOMException("Body read aborted", "AbortError");
+      },
+    };
+  });
+
+  await assert.rejects(rpcRequest("http://localhost", "eth_chainId", []), (error) => error === timeout);
+});
+
 test("rpcRequest rejects non-JSON responses", async () => {
   await withRpcServer((_request, response) => {
     response.setHeader("content-type", "text/plain");
