@@ -1,6 +1,8 @@
 export async function rpcRequest(url, method, params) {
   const request = { jsonrpc: "2.0", id: 1, method, params };
+  const signal = AbortSignal.timeout(30_000);
   const response = await fetch(url, {
+    signal,
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(request),
@@ -12,6 +14,7 @@ export async function rpcRequest(url, method, params) {
   try {
     body = await response.json();
   } catch {
+    signal.throwIfAborted();
     throw new Error("rpc response was not valid JSON");
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) {
