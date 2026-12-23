@@ -46,6 +46,24 @@ test("rpcRequest preserves the timeout when a response body stalls", async (t) =
   await assert.rejects(rpcRequest("http://localhost", "eth_chainId", []), (error) => error === timeout);
 });
 
+test("rpcRequest cancels an unread error body and preserves the HTTP error if cleanup fails", async (t) => {
+  let cancelled = false;
+  const body = new ReadableStream({
+    cancel() {
+      cancelled = true;
+      throw new Error("cleanup failed");
+    },
+  });
+  t.mock.method(globalThis, "fetch", async () =>
+    new Response(body, { status: 503, statusText: "Service Unavailable" }),
+  );
+
+  await assert.rejects(rpcRequest("http://localhost", "eth_chainId", []), {
+    message: "rpc request failed: 503 Service Unavailable",
+  });
+  assert.equal(cancelled, true);
+});
+
 test("rpcRequest rejects non-JSON responses", async () => {
   await withRpcServer((_request, response) => {
     response.setHeader("content-type", "text/plain");

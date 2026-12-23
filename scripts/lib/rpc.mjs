@@ -8,6 +8,8 @@ export async function rpcRequest(url, method, params) {
     body: JSON.stringify(request),
   });
   if (!response.ok) {
+    // Release the unread stream without delaying or masking the HTTP error.
+    void response.body?.cancel().catch(() => {});
     throw new Error(`rpc request failed: ${response.status} ${response.statusText}`);
   }
   let body;
