@@ -25,6 +25,7 @@ test("rpcRequest returns JSON-RPC result", async () => {
     response.end(JSON.stringify({ jsonrpc: "2.0", id: body.id, result }));
   }, async (url) => {
     assert.equal(await rpcRequest(url, "eth_chainId", []), "0x539");
+    assert.equal(await rpcRequest(url, "eth_getTransactionReceipt", ["0x" + "00".repeat(32)]), null);
   });
 });
 
@@ -81,6 +82,20 @@ test("rpcRequest rejects malformed JSON-RPC objects", async () => {
     await assert.rejects(() => rpcRequest(url, "eth_chainId", []), /missing result/);
   });
 });
+
+for (const [name, fields] of [
+  ["a null error", { result: "0x539", error: null }],
+  ["a null result", { result: null, error: { code: -32601, message: "Method not found" } }],
+]) {
+  test(`rpcRequest rejects conflicting result and error fields with ${name}`, async () => {
+    await withRpcServer((_request, response) => {
+      response.setHeader("content-type", "application/json");
+      response.end(JSON.stringify({ jsonrpc: "2.0", id: 1, ...fields }));
+    }, async (url) => {
+      await assert.rejects(() => rpcRequest(url, "eth_chainId", []), /both result and error/);
+    });
+  });
+}
 
 test("rpcRequest includes fallback JSON-RPC error details", async () => {
   await withRpcServer((_request, response) => {
