@@ -6,7 +6,10 @@ export function parseTokenId(value, fieldName = "tokenId") {
   }
   let id = value;
   if (typeof id !== "bigint") {
-    const text = String(value ?? "").trim();
+    if (typeof value !== "string" && typeof value !== "number") {
+      throw new TypeError(`${fieldName} must be a decimal string, number, or bigint`);
+    }
+    const text = String(value).trim();
     if (!/^(0|[1-9][0-9]*)$/.test(text)) {
       throw new Error(`${fieldName} must be a non-negative decimal integer`);
     }
