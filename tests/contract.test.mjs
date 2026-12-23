@@ -39,6 +39,15 @@ test("parseTokenId accepts non-negative decimal ids only", () => {
   assert.throws(() => parseTokenId(-1n), /non-negative integer/);
 });
 
+test("parseTokenId rejects arrays and objects that stringify to decimal IDs", () => {
+  const rounded = JSON.parse("[9007199254740993]");
+  for (const input of [rounded, ["42"], { toString: () => "42" }]) {
+    assert.throws(() => parseTokenId(input, "Token ID"), /Token ID must be a decimal string, number, or bigint/);
+  }
+  assert.throws(() => encodeOwnerOf(rounded), TypeError);
+  assert.throws(() => encodeTokenUri(rounded), TypeError);
+});
+
 test("parseTokenId requires exact inputs above the safe number range", () => {
   const exact = 9007199254740993n;
   const rounded = Number(exact);
