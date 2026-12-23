@@ -22,6 +22,9 @@ export async function rpcRequest(url, method, params) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     throw new Error("rpc response must be a JSON-RPC object");
   }
+  if (Object.hasOwn(body, "result") && Object.hasOwn(body, "error")) {
+    throw new Error("rpc response contains both result and error");
+  }
   if (body.error) {
     const code = body.error.code ?? "unknown";
     const message = body.error.message ?? "unknown error";
