@@ -62,6 +62,13 @@ export default function App() {
       return null;
     }
   }, [chainId]);
+  const parsedTokenId = useMemo(() => {
+    try {
+      return parseTokenId(tokenId);
+    } catch {
+      return null;
+    }
+  }, [tokenId]);
   const parsedBytecode = useMemo(() => parseBytecode(bytecode), [bytecode]);
   const invalidBytecode = bytecode !== "" && parsedBytecode === null;
   const contract = parseShellAddress(contractAddress);
@@ -144,21 +151,14 @@ export default function App() {
   }
 
   async function read() {
-    if (contract === null) return;
+    if (contract === null || parsedTokenId === null) return;
     setLastRead(null);
-    let id: bigint;
-    try {
-      id = parseTokenId(tokenId, "Token ID");
-    } catch (error) {
-      log("error", error instanceof Error ? error.message : String(error));
-      return;
-    }
 
     await run("Reading NFT", async () => {
       const provider = createShellProvider({ rpcHttpUrl: rpcUrl });
       const total = await readContract({ provider, address: contract, abi: ABI, functionName: "totalSupply" });
-      const owner = await readContract({ provider, address: contract, abi: ABI, functionName: "ownerOf", args: [id] });
-      const uri = await readContract({ provider, address: contract, abi: ABI, functionName: "tokenURI", args: [id] });
+      const owner = await readContract({ provider, address: contract, abi: ABI, functionName: "ownerOf", args: [parsedTokenId] });
+      const uri = await readContract({ provider, address: contract, abi: ABI, functionName: "tokenURI", args: [parsedTokenId] });
       setLastRead({ key: readKey, supply: String(total), owner: String(owner), uri: String(uri) });
     });
   }
@@ -231,9 +231,23 @@ export default function App() {
               />
               {invalidContract && <small id="contract-address-error">Enter 0x followed by 64 hex digits.</small>}
             </label>
+            <label>
+              <span id="token-id-label">Token ID</span>
+              <input
+                aria-labelledby="token-id-label"
+                inputMode="numeric"
+                value={tokenId}
+                onChange={(event) => setTokenId(event.target.value)}
+                aria-invalid={parsedTokenId === null}
+                aria-describedby={parsedTokenId === null ? "token-id-error" : undefined}
+              />
+              {parsedTokenId === null && (
+                <small id="token-id-error">Enter 0 or a positive decimal integer without leading zeros that fits in uint256.</small>
+              )}
+            </label>
             <div className="button-row">
               <button disabled={busy || !canTransact || parsedBytecode === null} onClick={deploy}>Deploy</button>
-              <button disabled={busy || contract === null} onClick={read}>Read</button>
+              <button disabled={busy || contract === null || parsedTokenId === null} onClick={read}>Read</button>
             </div>
           </section>
 
@@ -249,10 +263,6 @@ export default function App() {
                 aria-describedby={emptyTokenUri ? "token-uri-error" : undefined}
               />
               {emptyTokenUri && <small id="token-uri-error">Token URI must not be empty.</small>}
-            </label>
-            <label>
-              Token ID
-              <input value={tokenId} onChange={(event) => setTokenId(event.target.value)} />
             </label>
             <div className="button-row">
               <button disabled={busy || !canTransact || contract === null || emptyTokenUri} onClick={mint}>Mint to Signer</button>
