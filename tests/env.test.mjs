@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { parseChainId as parseBrowserChainId } from "../scripts/lib/chain-id.mjs";
 import { loadDotEnv, parseChainId } from "../scripts/lib/env.mjs";
 
 test("loadDotEnv only supplies defaults for unset variables", async (t) => {
@@ -43,4 +44,14 @@ test("parseChainId rejects invalid chain id values", () => {
   assert.throws(() => parseChainId("1.5"), /positive decimal integer/);
   assert.throws(() => parseChainId("abc"), /positive decimal integer/);
   assert.throws(() => parseChainId(String(Number.MAX_SAFE_INTEGER + 1)), /safe JavaScript integer/);
+});
+
+test("browser and CLI reject chain IDs that numeric coercion would silently convert", () => {
+  for (const parse of [parseBrowserChainId, parseChainId]) {
+    for (const input of ["001", "1e3", "0x10", "Infinity", "1.5"]) {
+      assert.throws(() => parse(input), /positive decimal integer/);
+    }
+    assert.throws(() => parse("9007199254740993"), /safe JavaScript integer/);
+    assert.equal(parse("9007199254740991"), Number.MAX_SAFE_INTEGER);
+  }
 });
