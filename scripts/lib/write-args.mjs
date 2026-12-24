@@ -18,5 +18,10 @@ export function shouldRunWriteCommand(command) {
     process.exitCode = 1;
     return false;
   }
+  if (acceptsUri && args[0] === "") {
+    console.error(`Token URI must not be empty. ${usage}`);
+    process.exitCode = 1;
+    return false;
+  }
   return true;
 }
