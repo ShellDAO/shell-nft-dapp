@@ -97,14 +97,19 @@ for (const [name, fields] of [
   });
 }
 
-test("rpcRequest includes fallback JSON-RPC error details", async () => {
-  await withRpcServer((_request, response) => {
-    response.setHeader("content-type", "application/json");
-    response.end(JSON.stringify({ jsonrpc: "2.0", id: 1, error: {} }));
-  }, async (url) => {
-    await assert.rejects(() => rpcRequest(url, "eth_chainId", []), /rpc error \[unknown\] unknown error/);
+for (const [error, expected] of [
+  [{ code: -32601, message: "Method not found" }, "rpc error [-32601] Method not found"],
+  [{}, "rpc error [unknown] unknown error"],
+]) {
+  test(`rpcRequest reports a matching error as ${expected}`, async () => {
+    await withRpcServer((_request, response) => {
+      response.setHeader("content-type", "application/json");
+      response.end(JSON.stringify({ jsonrpc: "2.0", id: 1, error }));
+    }, async (url) => {
+      await assert.rejects(() => rpcRequest(url, "eth_chainId", []), { message: expected });
+    });
   });
-});
+}
 
 for (const [name, envelope, expected] of [
   ["missing version", { id: 1 }, /JSON-RPC version/],
@@ -113,12 +118,15 @@ for (const [name, envelope, expected] of [
   ["wrong ID", { jsonrpc: "2.0", id: 2 }, /response ID/],
   ["string ID for a numeric request", { jsonrpc: "2.0", id: "1" }, /response ID/],
 ]) {
-  test(`rpcRequest rejects a result with a ${name}`, async () => {
-    await withRpcServer((_request, response) => {
-      response.setHeader("content-type", "application/json");
-      response.end(JSON.stringify({ ...envelope, result: "0x539" }));
-    }, async (url) => {
-      await assert.rejects(() => rpcRequest(url, "eth_chainId", []), expected);
+  for (const payload of [{ result: "0x539" }, { error: { code: -32601, message: "Method not found" } }]) {
+    const kind = "error" in payload ? "error" : "result";
+    test(`rpcRequest rejects a JSON-RPC ${kind} with a ${name}`, async () => {
+      await withRpcServer((_request, response) => {
+        response.setHeader("content-type", "application/json");
+        response.end(JSON.stringify({ ...envelope, ...payload }));
+      }, async (url) => {
+        await assert.rejects(() => rpcRequest(url, "eth_chainId", []), expected);
+      });
     });
-  });
+  }
 }
