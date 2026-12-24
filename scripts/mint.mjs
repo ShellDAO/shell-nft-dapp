@@ -5,7 +5,7 @@ import { resolveContractAddress } from "./lib/deployment.mjs";
 import { readConfig } from "./lib/env.mjs";
 import { isMain } from "./lib/paths.mjs";
 import { loadSigner } from "./lib/wallet.mjs";
-import { checkWriteArgs } from "./lib/write-args.mjs";
+import { shouldRunWriteCommand } from "./lib/write-args.mjs";
 
 export async function mintShellNft({ tokenUri } = {}) {
   const config = await readConfig();
@@ -29,8 +29,7 @@ export async function mintShellNft({ tokenUri } = {}) {
   return { hash, receipt, owner, tokenUri: uri, contractAddress };
 }
 
-if (isMain(import.meta)) {
-  checkWriteArgs("mint");
+if (isMain(import.meta) && shouldRunWriteCommand("mint")) {
   const result = await mintShellNft({ tokenUri: process.argv[2] });
   console.log(`minted to: ${result.owner}`);
   console.log(`tokenURI: ${result.tokenUri}`);

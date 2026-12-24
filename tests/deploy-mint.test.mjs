@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { repoRoot } from "../scripts/lib/paths.mjs";
 
-for (const command of ["deploy", "mint"]) {
+for (const command of ["deploy", "mint", "smoke"]) {
   test(`${command} CLI runs only on direct execution in a checkout with spaces`, async (t) => {
     const root = await mkdtemp(join(tmpdir(), "shell nft "));
     t.after(() => rm(root, { recursive: true, force: true }));

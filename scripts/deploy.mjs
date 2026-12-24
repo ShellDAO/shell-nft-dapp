@@ -6,7 +6,7 @@ import { compileShellNft } from "./compile.mjs";
 import { readConfig } from "./lib/env.mjs";
 import { deploymentPath, isMain } from "./lib/paths.mjs";
 import { getBalance, getChainId, loadSigner } from "./lib/wallet.mjs";
-import { checkWriteArgs } from "./lib/write-args.mjs";
+import { shouldRunWriteCommand } from "./lib/write-args.mjs";
 
 export async function deployShellNft() {
   const config = await readConfig();
@@ -53,8 +53,7 @@ export async function deployShellNft() {
   return deployment;
 }
 
-if (isMain(import.meta)) {
-  checkWriteArgs("deploy");
+if (isMain(import.meta) && shouldRunWriteCommand("deploy")) {
   const deployment = await deployShellNft();
   console.log(`deployed ShellNft: ${deployment.contractAddress}`);
   console.log(`tx: ${deployment.deployTxHash}`);
