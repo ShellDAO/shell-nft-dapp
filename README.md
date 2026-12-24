@@ -106,6 +106,9 @@ npm run mint -- ipfs://example/shell-nft-1.json
 npm run read -- 1
 ```
 
+Omit the URI (`npm run mint`) to use `NFT_BASE_URI` followed by `shell-nft-1.json`.
+An explicit empty URI (`npm run mint -- ""`) is rejected before signing.
+
 The `read` and `mint` commands use `SHELL_NFT_CONTRACT` when set. Otherwise,
 they load the address from `deployments/local.json`. If the file records a
 chain ID, it must match `SHELL_CHAIN_ID`. After switching networks, verify

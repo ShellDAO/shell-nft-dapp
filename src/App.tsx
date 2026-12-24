@@ -63,6 +63,7 @@ export default function App() {
       return null;
     }
   }, [chainId]);
+  const emptyTokenUri = tokenUri === "";
   const canTransact = keystoreJson.trim() && password.trim() && parsedChainId !== null;
 
   function log(level: LogEntry["level"], text: string) {
@@ -117,7 +118,7 @@ export default function App() {
   }
 
   async function mint() {
-    if (parsedChainId === null) return;
+    if (parsedChainId === null || emptyTokenUri) return;
     await run("Minting NFT", async () => {
       const signer = await getSigner();
       const provider = createShellProvider({ rpcHttpUrl: rpcUrl });
@@ -219,15 +220,22 @@ export default function App() {
           <section className="panel">
             <h2>Mint</h2>
             <label>
-              Token URI
-              <input value={tokenUri} onChange={(event) => setTokenUri(event.target.value)} />
+              <span id="token-uri-label">Token URI</span>
+              <input
+                aria-labelledby="token-uri-label"
+                value={tokenUri}
+                onChange={(event) => setTokenUri(event.target.value)}
+                aria-invalid={emptyTokenUri}
+                aria-describedby={emptyTokenUri ? "token-uri-error" : undefined}
+              />
+              {emptyTokenUri && <small id="token-uri-error">Token URI must not be empty.</small>}
             </label>
             <label>
               Token ID
               <input value={tokenId} onChange={(event) => setTokenId(event.target.value)} />
             </label>
             <div className="button-row">
-              <button disabled={busy || !canTransact || !contractAddress} onClick={mint}>Mint to Signer</button>
+              <button disabled={busy || !canTransact || !contractAddress || emptyTokenUri} onClick={mint}>Mint to Signer</button>
             </div>
             <dl className="results">
               <dt>Total Supply</dt>

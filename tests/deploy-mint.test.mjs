@@ -57,3 +57,18 @@ for (const command of ["deploy", "mint", "smoke"]) {
     assert.match(valid.stderr, /SHELL_CHAIN_ID must be a positive decimal integer/);
   });
 }
+
+test("mint CLI rejects an explicit empty URI but permits the default when omitted", () => {
+  const mint = (...args) => spawnSync(process.execPath, ["scripts/mint.mjs", ...args], {
+    cwd: repoRoot, encoding: "utf8", env: { SHELL_CHAIN_ID: "invalid" },
+  });
+
+  const empty = mint("");
+  assert.equal(empty.status, 1);
+  assert.match(empty.stderr, /Token URI must not be empty/);
+  assert.doesNotMatch(empty.stderr, /SHELL_CHAIN_ID/);
+
+  const omitted = mint();
+  assert.equal(omitted.status, 1);
+  assert.match(omitted.stderr, /SHELL_CHAIN_ID must be a positive decimal integer/);
+});
