@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { parseChainId as parseBrowserChainId } from "../scripts/lib/chain-id.mjs";
-import { loadDotEnv, parseChainId } from "../scripts/lib/env.mjs";
+import { loadDotEnv, parseChainId, readConfig } from "../scripts/lib/env.mjs";
 
 test("loadDotEnv only supplies defaults for unset variables", async (t) => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "shell-nft-env-"));
@@ -31,6 +31,25 @@ test("loadDotEnv only supplies defaults for unset variables", async (t) => {
   await loadDotEnv(filePath);
   assert.equal(process.env.SHELL_CHAIN_ID, "");
   assert.throws(() => parseChainId(process.env.SHELL_CHAIN_ID), /positive decimal integer/);
+});
+
+test("readConfig requires an HTTP RPC endpoint without echoing invalid URLs", async (t) => {
+  const original = process.env;
+  t.after(() => { process.env = original; });
+  process.env = { ...original, SHELL_CHAIN_ID: "1337" };
+
+  for (const url of ["", "invalid?key=private-marker", "ws://localhost:8545", "wss://example.org", "http://example.org"]) {
+    process.env.SHELL_RPC_URL = url;
+    await assert.rejects(readConfig(), (error) => {
+      assert.match(error.message, /SHELL_RPC_URL/);
+      assert.doesNotMatch(error.message, /private-marker/);
+      return true;
+    });
+  }
+  for (const url of ["http://127.0.0.1:8545", "https://example.org/rpc"]) {
+    process.env.SHELL_RPC_URL = url;
+    assert.equal((await readConfig()).rpcUrl, url);
+  }
 });
 
 test("parseChainId accepts positive decimal chain ids", () => {

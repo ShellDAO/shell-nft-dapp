@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { parseAbi } from "viem";
-import { createShellProvider, decryptKeystore, validateRpcUrl } from "shell-sdk";
+import { createShellProvider, decryptKeystore } from "shell-sdk";
 import {
   deployContract,
   readContract,
@@ -9,6 +9,7 @@ import {
 } from "shell-sdk/contracts";
 import { parseBytecode } from "../scripts/lib/bytecode.mjs";
 import { parseChainId } from "../scripts/lib/chain-id.mjs";
+import { isValidHttpRpcUrl } from "../scripts/lib/rpc-url.mjs";
 import { parseTokenId } from "../scripts/lib/token-id.mjs";
 
 const ABI = parseAbi([
@@ -55,16 +56,7 @@ export default function App() {
   const readKey = JSON.stringify([rpcUrl, chainId, contractAddress, tokenId]);
   const result = lastRead?.key === readKey ? lastRead : null;
 
-  const validRpcUrl = useMemo(() => {
-    try {
-      validateRpcUrl(rpcUrl);
-      // The SDK also accepts WebSocket URLs, but this form uses rpcHttpUrl.
-      const { protocol } = new URL(rpcUrl);
-      return protocol === "http:" || protocol === "https:";
-    } catch {
-      return false;
-    }
-  }, [rpcUrl]);
+  const validRpcUrl = useMemo(() => isValidHttpRpcUrl(rpcUrl), [rpcUrl]);
   const parsedChainId = useMemo(() => {
     try {
       return parseChainId(chainId);

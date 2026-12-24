@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parseChainId } from "./chain-id.mjs";
 import { repoRoot } from "./paths.mjs";
+import { isValidHttpRpcUrl } from "./rpc-url.mjs";
 
 export { parseChainId };
 
@@ -41,9 +42,14 @@ export async function loadDotEnv(filePath = path.join(repoRoot, ".env")) {
 
 export async function readConfig() {
   await loadDotEnv();
+  const chainId = parseChainId(process.env.SHELL_CHAIN_ID ?? "1337");
+  const rpcUrl = process.env.SHELL_RPC_URL ?? "http://127.0.0.1:8545";
+  if (!isValidHttpRpcUrl(rpcUrl)) {
+    throw new Error("SHELL_RPC_URL must be a public HTTPS RPC URL or a local endpoint such as http://127.0.0.1:8545");
+  }
   return {
-    rpcUrl: process.env.SHELL_RPC_URL ?? "http://127.0.0.1:8545",
-    chainId: parseChainId(process.env.SHELL_CHAIN_ID ?? "1337"),
+    rpcUrl,
+    chainId,
     keystorePath: process.env.SHELL_KEYSTORE_PATH ?? "./keystore.json",
     keystorePassword: process.env.SHELL_KEYSTORE_PASSWORD ?? "",
     baseUri: process.env.NFT_BASE_URI ?? "ipfs://example/",
