@@ -78,6 +78,11 @@ The CLI reads defaults from `.env` only for unset variables listed in
 
 ## CLI flow
 
+The `deploy`, `mint`, and `smoke` commands send transactions. To print usage
+without sending anything, run `npm run deploy -- --help` (or substitute
+`mint` or `smoke`). The first `--` forwards the flag to the script.
+These commands have no dry-run mode.
+
 ```bash
 npm run compile
 npm run smoke

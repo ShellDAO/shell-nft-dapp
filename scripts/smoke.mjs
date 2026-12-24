@@ -5,10 +5,12 @@ import { writeContract } from "shell-sdk/contracts";
 import { shellNftAbi } from "./lib/contract.mjs";
 import { readConfig } from "./lib/env.mjs";
 import { loadSigner } from "./lib/wallet.mjs";
+import { checkWriteArgs } from "./lib/write-args.mjs";
 import { deployShellNft } from "./deploy.mjs";
 import { mintShellNft } from "./mint.mjs";
 import { readShellNft } from "./read.mjs";
 
+checkWriteArgs("smoke");
 const config = await readConfig();
 if (config.contractAddress) {
   throw new Error("SHELL_NFT_CONTRACT must be empty for smoke to use its new deployment");
