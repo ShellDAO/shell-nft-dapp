@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { repoRoot } from "../scripts/lib/paths.mjs";
 
-for (const command of ["deploy", "mint"]) {
+for (const command of ["deploy", "mint", "smoke"]) {
   test(`${command} CLI runs only on direct execution in a checkout with spaces`, async (t) => {
     const root = await mkdtemp(join(tmpdir(), "shell nft "));
     t.after(() => rm(root, { recursive: true, force: true }));
@@ -24,5 +24,36 @@ for (const command of ["deploy", "mint"]) {
     const direct = run(script);
     assert.equal(direct.status, 1, direct.stderr);
     assert.match(direct.stderr, /SHELL_CHAIN_ID must be a positive decimal integer/);
+  });
+}
+
+for (const command of ["deploy", "mint", "smoke"]) {
+  test(`${command} CLI handles help and rejects unexpected arguments before configuration`, () => {
+    const run = (...args) => spawnSync(process.execPath, [`scripts/${command}.mjs`, ...args], {
+      cwd: repoRoot, encoding: "utf8", env: { SHELL_CHAIN_ID: "invalid" },
+    });
+
+    for (const flag of ["--help", "-h"]) {
+      const help = run(flag);
+      assert.equal(help.status, 0, help.stderr);
+      assert.match(help.stdout, new RegExp(`Usage: npm run ${command}`));
+    }
+
+    const dryRun = spawnSync(process.execPath, [`scripts/${command}.mjs`], {
+      cwd: repoRoot, encoding: "utf8", env: { SHELL_CHAIN_ID: "invalid", npm_config_dry_run: "true" },
+    });
+    assert.equal(dryRun.status, 1);
+    assert.match(dryRun.stderr, /does not support --dry-run/);
+
+    const positional = command === "mint" ? ["ipfs://example/token.json"] : [];
+    for (const args of [["--dry-run"], [...positional, "extra"]]) {
+      const rejected = run(...args);
+      assert.equal(rejected.status, 1);
+      assert.match(rejected.stderr, new RegExp(`Usage: npm run ${command}`));
+      assert.doesNotMatch(rejected.stderr, /SHELL_CHAIN_ID/);
+    }
+
+    const valid = run(...positional);
+    assert.match(valid.stderr, /SHELL_CHAIN_ID must be a positive decimal integer/);
   });
 }
