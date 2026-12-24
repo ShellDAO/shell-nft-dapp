@@ -9,10 +9,10 @@ import { shouldRunWriteCommand } from "./lib/write-args.mjs";
 
 export async function mintShellNft({ tokenUri } = {}) {
   const config = await readConfig();
+  const contractAddress = await resolveContractAddress(config);
   const signer = await loadSigner(config);
   const owner = signer.getAddress();
   const provider = createShellProvider({ rpcHttpUrl: config.rpcUrl });
-  const contractAddress = await resolveContractAddress(config);
   const uri = tokenUri ?? `${config.baseUri}shell-nft-1.json`;
   const { hash, receipt } = await writeContract({
     provider,
