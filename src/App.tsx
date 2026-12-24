@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { parseAbi } from "viem";
-import { createShellProvider, decryptKeystore } from "shell-sdk";
+import { createShellProvider, decryptKeystore, validateRpcUrl } from "shell-sdk";
 import {
   deployContract,
   readContract,
@@ -55,6 +55,16 @@ export default function App() {
   const readKey = JSON.stringify([rpcUrl, chainId, contractAddress, tokenId]);
   const result = lastRead?.key === readKey ? lastRead : null;
 
+  const validRpcUrl = useMemo(() => {
+    try {
+      validateRpcUrl(rpcUrl);
+      // The SDK also accepts WebSocket URLs, but this form uses rpcHttpUrl.
+      const { protocol } = new URL(rpcUrl);
+      return protocol === "http:" || protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, [rpcUrl]);
   const parsedChainId = useMemo(() => {
     try {
       return parseChainId(chainId);
@@ -74,7 +84,7 @@ export default function App() {
   const contract = parseShellAddress(contractAddress);
   const invalidContract = contractAddress !== "" && contract === null;
   const emptyTokenUri = tokenUri === "";
-  const canTransact = keystoreJson.trim() && password.trim() && parsedChainId !== null;
+  const canTransact = validRpcUrl && keystoreJson.trim() && password.trim() && parsedChainId !== null;
 
   function log(level: LogEntry["level"], text: string) {
     setLogs((entries) => [{ id: Date.now() + Math.random(), level, text }, ...entries].slice(0, 30));
@@ -86,6 +96,7 @@ export default function App() {
   }
 
   async function run(label: string, fn: () => Promise<void>) {
+    if (!validRpcUrl) return;
     setBusy(true);
     log("info", label);
     try {
@@ -178,8 +189,17 @@ export default function App() {
           <section className="panel">
             <h2>Connection</h2>
             <label>
-              RPC URL
-              <input value={rpcUrl} onChange={(event) => setRpcUrl(event.target.value)} />
+              <span id="rpc-url-label">RPC URL</span>
+              <input
+                aria-labelledby="rpc-url-label"
+                value={rpcUrl}
+                onChange={(event) => setRpcUrl(event.target.value)}
+                aria-invalid={!validRpcUrl}
+                aria-describedby={!validRpcUrl ? "rpc-url-error" : undefined}
+              />
+              {!validRpcUrl && (
+                <small id="rpc-url-error">Enter a public HTTPS RPC URL or a local endpoint such as http://127.0.0.1:8545.</small>
+              )}
             </label>
             <label>
               <span id="chain-id-label">Chain ID</span>
@@ -247,7 +267,7 @@ export default function App() {
             </label>
             <div className="button-row">
               <button disabled={busy || !canTransact || parsedBytecode === null} onClick={deploy}>Deploy</button>
-              <button disabled={busy || contract === null || parsedTokenId === null} onClick={read}>Read</button>
+              <button disabled={busy || !validRpcUrl || contract === null || parsedTokenId === null} onClick={read}>Read</button>
             </div>
           </section>
 
