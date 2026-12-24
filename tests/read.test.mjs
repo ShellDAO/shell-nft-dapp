@@ -37,18 +37,41 @@ test("read CLI runs through direct and linked paths with spaces but stays idle o
   }
 });
 
-test("read CLI rejects an explicit empty token ID but allows omission", () => {
-  const options = {
+function runReadCli(...args) {
+  // Invalid configuration catches any attempt to start a read without making RPC calls.
+  return spawnSync(process.execPath, ["scripts/read.mjs", ...args], {
     cwd: repoRoot,
     encoding: "utf8",
     env: { ...process.env, SHELL_CHAIN_ID: "invalid" },
-  };
-  const empty = spawnSync(process.execPath, ["scripts/read.mjs", ""], options);
+  });
+}
+
+test("read CLI shows help without loading configuration", () => {
+  for (const flag of ["--help", "-h"]) {
+    const result = runReadCli(flag);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Usage: npm run read/);
+    assert.equal(result.stderr, "");
+  }
+});
+
+test("read CLI rejects extra arguments before loading configuration", () => {
+  for (const args of [["1", "2"], ["1", "--help"], ["-h", "1"]]) {
+    const result = runReadCli(...args);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Usage: npm run read/);
+    assert.doesNotMatch(result.stderr, /SHELL_CHAIN_ID/);
+    assert.equal(result.stdout, "");
+  }
+});
+
+test("read CLI rejects an explicit empty token ID but allows omission", () => {
+  const empty = runReadCli("");
   assert.equal(empty.status, 1, empty.stderr);
   assert.match(empty.stderr, /tokenId must be a non-negative decimal integer/);
 
   // An omitted ID should pass token validation and reach configuration.
-  const omitted = spawnSync(process.execPath, ["scripts/read.mjs"], options);
+  const omitted = runReadCli();
   assert.equal(omitted.status, 1, omitted.stderr);
   assert.match(omitted.stderr, /SHELL_CHAIN_ID must be a positive decimal integer/);
 });
