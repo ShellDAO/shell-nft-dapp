@@ -7,6 +7,7 @@ import {
   writeContract,
   type ShellContractArtifact,
 } from "shell-sdk/contracts";
+import { parseChainId } from "../scripts/lib/chain-id.mjs";
 import { parseTokenId } from "../scripts/lib/token-id.mjs";
 
 const ABI = parseAbi([
@@ -55,7 +56,14 @@ export default function App() {
   const readKey = JSON.stringify([rpcUrl, chainId, contractAddress, tokenId]);
   const result = lastRead?.key === readKey ? lastRead : null;
 
-  const canTransact = useMemo(() => keystoreJson.trim() && password.trim() && Number(chainId) > 0, [keystoreJson, password, chainId]);
+  const parsedChainId = useMemo(() => {
+    try {
+      return parseChainId(chainId);
+    } catch {
+      return null;
+    }
+  }, [chainId]);
+  const canTransact = keystoreJson.trim() && password.trim() && parsedChainId !== null;
 
   function log(level: LogEntry["level"], text: string) {
     setLogs((entries) => [{ id: Date.now() + Math.random(), level, text }, ...entries].slice(0, 30));
@@ -80,6 +88,7 @@ export default function App() {
   }
 
   async function deploy() {
+    if (parsedChainId === null) return;
     await run("Deploying ShellNft", async () => {
       if (!bytecode.trim().startsWith("0x")) throw new Error(DEFAULT_BYTECODE_PLACEHOLDER);
       const provider = createShellProvider({ rpcHttpUrl: rpcUrl });
@@ -92,7 +101,7 @@ export default function App() {
       const result = await deployContract({
         provider,
         signer,
-        chainId: Number(chainId),
+        chainId: parsedChainId,
         artifact,
         constructorArgs: ["Shell Tutorial NFT", "SNFT"],
         gasLimit: 1_800_000,
@@ -108,6 +117,7 @@ export default function App() {
   }
 
   async function mint() {
+    if (parsedChainId === null) return;
     await run("Minting NFT", async () => {
       const signer = await getSigner();
       const provider = createShellProvider({ rpcHttpUrl: rpcUrl });
@@ -115,7 +125,7 @@ export default function App() {
       const result = await writeContract({
         provider,
         signer,
-        chainId: Number(chainId),
+        chainId: parsedChainId,
         address: assertShellAddress(contractAddress, "contractAddress"),
         abi: ABI,
         functionName: "mint",
@@ -168,8 +178,17 @@ export default function App() {
               <input value={rpcUrl} onChange={(event) => setRpcUrl(event.target.value)} />
             </label>
             <label>
-              Chain ID
-              <input value={chainId} onChange={(event) => setChainId(event.target.value)} />
+              <span id="chain-id-label">Chain ID</span>
+              <input
+                aria-labelledby="chain-id-label"
+                value={chainId}
+                onChange={(event) => setChainId(event.target.value)}
+                aria-invalid={parsedChainId === null}
+                aria-describedby={parsedChainId === null ? "chain-id-error" : undefined}
+              />
+              {parsedChainId === null && (
+                <small id="chain-id-error">Enter a decimal integer from 1 to 9007199254740991 without leading zeros.</small>
+              )}
             </label>
             <label>
               Keystore JSON
