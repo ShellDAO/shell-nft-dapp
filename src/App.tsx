@@ -34,10 +34,8 @@ type LogEntry = {
 
 const DEFAULT_BYTECODE_PLACEHOLDER = "Run npm run compile, then paste artifacts/ShellNft.compiled.json bytecode here.";
 
-function assertShellAddress(value: string, fieldName: string): `0x${string}` {
-  if (!/^0x[0-9a-fA-F]{64}$/.test(value)) {
-    throw new Error(`${fieldName} must be 0x + 64 hex chars`);
-  }
+function parseShellAddress(value: string): `0x${string}` | null {
+  if (!/^0x[0-9a-fA-F]{64}$/.test(value)) return null;
   return value.toLowerCase() as `0x${string}`;
 }
 
@@ -66,6 +64,8 @@ export default function App() {
   }, [chainId]);
   const parsedBytecode = useMemo(() => parseBytecode(bytecode), [bytecode]);
   const invalidBytecode = bytecode !== "" && parsedBytecode === null;
+  const contract = parseShellAddress(contractAddress);
+  const invalidContract = contractAddress !== "" && contract === null;
   const emptyTokenUri = tokenUri === "";
   const canTransact = keystoreJson.trim() && password.trim() && parsedChainId !== null;
 
@@ -120,16 +120,17 @@ export default function App() {
   }
 
   async function mint() {
-    if (parsedChainId === null || emptyTokenUri) return;
+    if (parsedChainId === null || contract === null || emptyTokenUri) return;
     await run("Minting NFT", async () => {
       const signer = await getSigner();
       const provider = createShellProvider({ rpcHttpUrl: rpcUrl });
-      const to = assertShellAddress(signer.getAddress(), "owner");
+      const to = parseShellAddress(signer.getAddress());
+      if (to === null) throw new Error("owner must be 0x + 64 hex chars");
       const result = await writeContract({
         provider,
         signer,
         chainId: parsedChainId,
-        address: assertShellAddress(contractAddress, "contractAddress"),
+        address: contract,
         abi: ABI,
         functionName: "mint",
         args: [to, tokenUri],
@@ -143,6 +144,7 @@ export default function App() {
   }
 
   async function read() {
+    if (contract === null) return;
     setLastRead(null);
     let id: bigint;
     try {
@@ -153,7 +155,6 @@ export default function App() {
     }
 
     await run("Reading NFT", async () => {
-      const contract = assertShellAddress(contractAddress, "contractAddress");
       const provider = createShellProvider({ rpcHttpUrl: rpcUrl });
       const total = await readContract({ provider, address: contract, abi: ABI, functionName: "totalSupply" });
       const owner = await readContract({ provider, address: contract, abi: ABI, functionName: "ownerOf", args: [id] });
@@ -219,12 +220,20 @@ export default function App() {
               {invalidBytecode && <small id="bytecode-error">Enter 0x followed by one or more pairs of hex digits.</small>}
             </label>
             <label>
-              Contract Address
-              <input value={contractAddress} onChange={(event) => setContractAddress(event.target.value)} placeholder="0x + 64 hex" />
+              <span id="contract-address-label">Contract Address</span>
+              <input
+                aria-labelledby="contract-address-label"
+                value={contractAddress}
+                onChange={(event) => setContractAddress(event.target.value)}
+                placeholder="0x + 64 hex"
+                aria-invalid={invalidContract}
+                aria-describedby={invalidContract ? "contract-address-error" : undefined}
+              />
+              {invalidContract && <small id="contract-address-error">Enter 0x followed by 64 hex digits.</small>}
             </label>
             <div className="button-row">
               <button disabled={busy || !canTransact || parsedBytecode === null} onClick={deploy}>Deploy</button>
-              <button disabled={busy || !contractAddress} onClick={read}>Read</button>
+              <button disabled={busy || contract === null} onClick={read}>Read</button>
             </div>
           </section>
 
@@ -246,7 +255,7 @@ export default function App() {
               <input value={tokenId} onChange={(event) => setTokenId(event.target.value)} />
             </label>
             <div className="button-row">
-              <button disabled={busy || !canTransact || !contractAddress || emptyTokenUri} onClick={mint}>Mint to Signer</button>
+              <button disabled={busy || !canTransact || contract === null || emptyTokenUri} onClick={mint}>Mint to Signer</button>
             </div>
             <dl className="results">
               <dt>Total Supply</dt>
