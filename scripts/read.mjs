@@ -33,11 +33,23 @@ export async function readShellNft({ tokenId = 1n } = {}) {
   return { contractAddress, tokenId: parsedTokenId, totalSupply, owner, tokenUri };
 }
 
-if (isMain(import.meta)) {
-  const tokenId = parseTokenId(process.argv[2] ?? "1");
+async function main(args) {
+  const usage = "Usage: npm run read [-- <token-id>]";
+  if (args.length > 1) {
+    console.error(`Expected at most one token ID. ${usage}`);
+    process.exitCode = 1;
+    return;
+  }
+  if (args[0] === "--help" || args[0] === "-h") {
+    console.log(usage);
+    return;
+  }
+  const tokenId = parseTokenId(args[0] ?? "1");
   const result = await readShellNft({ tokenId });
   console.log(`contract: ${result.contractAddress}`);
   console.log(`totalSupply: ${result.totalSupply.toString()}`);
   console.log(`ownerOf(${result.tokenId}): ${result.owner}`);
   console.log(`tokenURI(${result.tokenId}): ${result.tokenUri}`);
 }
+
+if (isMain(import.meta)) await main(process.argv.slice(2));

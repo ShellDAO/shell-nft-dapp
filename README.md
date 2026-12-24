@@ -109,6 +109,9 @@ npm run read -- 1
 Omit the URI (`npm run mint`) to use `NFT_BASE_URI` followed by `shell-nft-1.json`.
 An explicit empty URI (`npm run mint -- ""`) is rejected before signing.
 
+Run `npm run read` for token `1` or pass one decimal token ID after `--`.
+Use `npm run read -- --help` to see the syntax without contacting a node.
+
 The `read` and `mint` commands use `SHELL_NFT_CONTRACT` when set. Otherwise,
 they load the address from `deployments/local.json`. If the file records a
 chain ID, it must match `SHELL_CHAIN_ID`. After switching networks, verify
