@@ -72,3 +72,20 @@ test("mint CLI rejects an explicit empty URI but permits the default when omitte
   assert.equal(omitted.status, 1);
   assert.match(omitted.stderr, /SHELL_CHAIN_ID must be a positive decimal integer/);
 });
+
+test("mint CLI validates the contract address before requiring the keystore password", () => {
+  const mint = (address) => spawnSync(process.execPath, ["scripts/mint.mjs"], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    env: { SHELL_CHAIN_ID: "1337", SHELL_NFT_CONTRACT: address, SHELL_KEYSTORE_PASSWORD: "" },
+  });
+
+  const invalid = mint(`0x${"11".repeat(20)}`);
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /SHELL_NFT_CONTRACT must be a 32-byte Shell hex value/);
+  assert.doesNotMatch(invalid.stderr, /SHELL_KEYSTORE_PASSWORD/);
+
+  const valid = mint(`0x${"11".repeat(32)}`);
+  assert.equal(valid.status, 1);
+  assert.match(valid.stderr, /SHELL_KEYSTORE_PASSWORD is required/);
+});
