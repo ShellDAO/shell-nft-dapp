@@ -25,16 +25,16 @@ export async function rpcRequest(url, method, params) {
   if (Object.hasOwn(body, "result") && Object.hasOwn(body, "error")) {
     throw new Error("rpc response contains both result and error");
   }
-  if (body.error) {
-    const code = body.error.code ?? "unknown";
-    const message = body.error.message ?? "unknown error";
-    throw new Error(`rpc error [${code}] ${message}`);
-  }
   if (body.jsonrpc !== request.jsonrpc) {
     throw new Error("rpc response has a missing or incorrect JSON-RPC version");
   }
   if (body.id !== request.id) {
     throw new Error("rpc response ID does not match the request");
+  }
+  if (body.error) {
+    const code = body.error.code ?? "unknown";
+    const message = body.error.message ?? "unknown error";
+    throw new Error(`rpc error [${code}] ${message}`);
   }
   if (!Object.hasOwn(body, "result")) {
     throw new Error("rpc response missing result");
