@@ -15,17 +15,31 @@ export async function loadSigner(config) {
   return decryptKeystore(keystore, config.keystorePassword);
 }
 
+async function readQuantity(rpcUrl, method, params) {
+  const result = await rpcRequest(rpcUrl, method, params);
+  // Shell returns unpadded hexadecimal quantities, at most 256 bits for balances.
+  if (typeof result !== "string" || !/^0x(?:0|[1-9a-fA-F][0-9a-fA-F]{0,63})$/.test(result)) {
+    throw new Error(`${method} returned an invalid hex quantity`);
+  }
+  return BigInt(result);
+}
+
+async function readSafeNumber(rpcUrl, method, params) {
+  const quantity = await readQuantity(rpcUrl, method, params);
+  if (quantity > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new Error(`${method} returned a value outside the safe integer range`);
+  }
+  return Number(quantity);
+}
+
 export async function getPendingNonce(rpcUrl, address) {
-  const nonceHex = await rpcRequest(rpcUrl, "eth_getTransactionCount", [address, "pending"]);
-  return Number(BigInt(nonceHex));
+  return readSafeNumber(rpcUrl, "eth_getTransactionCount", [address, "pending"]);
 }
 
 export async function getBalance(rpcUrl, address) {
-  const balanceHex = await rpcRequest(rpcUrl, "eth_getBalance", [address, "latest"]);
-  return BigInt(balanceHex);
+  return readQuantity(rpcUrl, "eth_getBalance", [address, "latest"]);
 }
 
 export async function getChainId(rpcUrl) {
-  const chainIdHex = await rpcRequest(rpcUrl, "eth_chainId", []);
-  return Number(BigInt(chainIdHex));
+  return readSafeNumber(rpcUrl, "eth_chainId", []);
 }
