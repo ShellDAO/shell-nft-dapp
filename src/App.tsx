@@ -7,6 +7,7 @@ import {
   writeContract,
   type ShellContractArtifact,
 } from "shell-sdk/contracts";
+import { parseBytecode } from "../scripts/lib/bytecode.mjs";
 import { parseChainId } from "../scripts/lib/chain-id.mjs";
 import { parseTokenId } from "../scripts/lib/token-id.mjs";
 
@@ -63,6 +64,8 @@ export default function App() {
       return null;
     }
   }, [chainId]);
+  const parsedBytecode = useMemo(() => parseBytecode(bytecode), [bytecode]);
+  const invalidBytecode = bytecode !== "" && parsedBytecode === null;
   const emptyTokenUri = tokenUri === "";
   const canTransact = keystoreJson.trim() && password.trim() && parsedChainId !== null;
 
@@ -89,15 +92,14 @@ export default function App() {
   }
 
   async function deploy() {
-    if (parsedChainId === null) return;
+    if (parsedChainId === null || parsedBytecode === null) return;
     await run("Deploying ShellNft", async () => {
-      if (!bytecode.trim().startsWith("0x")) throw new Error(DEFAULT_BYTECODE_PLACEHOLDER);
       const provider = createShellProvider({ rpcHttpUrl: rpcUrl });
       const signer = await getSigner();
       const artifact: ShellContractArtifact = {
         contractName: "ShellNft",
         abi: ABI,
-        bytecode: bytecode.trim() as `0x${string}`,
+        bytecode: parsedBytecode,
       };
       const result = await deployContract({
         provider,
@@ -204,15 +206,24 @@ export default function App() {
           <section className="panel">
             <h2>Contract</h2>
             <label>
-              Bytecode
-              <textarea rows={6} placeholder={DEFAULT_BYTECODE_PLACEHOLDER} value={bytecode} onChange={(event) => setBytecode(event.target.value)} />
+              <span id="bytecode-label">Bytecode</span>
+              <textarea
+                aria-labelledby="bytecode-label"
+                rows={6}
+                placeholder={DEFAULT_BYTECODE_PLACEHOLDER}
+                value={bytecode}
+                onChange={(event) => setBytecode(event.target.value)}
+                aria-invalid={invalidBytecode}
+                aria-describedby={invalidBytecode ? "bytecode-error" : undefined}
+              />
+              {invalidBytecode && <small id="bytecode-error">Enter 0x followed by one or more pairs of hex digits.</small>}
             </label>
             <label>
               Contract Address
               <input value={contractAddress} onChange={(event) => setContractAddress(event.target.value)} placeholder="0x + 64 hex" />
             </label>
             <div className="button-row">
-              <button disabled={busy || !canTransact} onClick={deploy}>Deploy</button>
+              <button disabled={busy || !canTransact || parsedBytecode === null} onClick={deploy}>Deploy</button>
               <button disabled={busy || !contractAddress} onClick={read}>Read</button>
             </div>
           </section>

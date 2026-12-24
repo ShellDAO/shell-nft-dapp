@@ -7,6 +7,7 @@ import test from "node:test";
 import { decodeFunctionData } from "viem";
 import { encodeMint } from "../scripts/lib/contract.mjs";
 import { compileShellNft } from "../scripts/compile.mjs";
+import { parseBytecode } from "../scripts/lib/bytecode.mjs";
 import { repoRoot } from "../scripts/lib/paths.mjs";
 
 test("compile CLI writes the artifact in a checkout with spaces only on direct execution", async (t) => {
@@ -36,11 +37,19 @@ test("compile CLI writes the artifact in a checkout with spaces only on direct e
   }
 });
 
+test("deployment bytecode must contain complete hex bytes after 0x", () => {
+  for (const value of ["", "   ", "0x", "0x0", "0xabc", "0x0G", "1234", "0x12 34"]) {
+    assert.equal(parseBytecode(value), null, JSON.stringify(value));
+  }
+  assert.equal(parseBytecode(" 0x00aF\n"), "0x00aF");
+});
+
 test("compileShellNft returns ShellNft ABI and bytecode without writing", async () => {
   const artifact = await compileShellNft({ write: false });
   assert.equal(artifact.contractName, "ShellNft");
   assert.match(artifact.bytecode, /^0x[0-9a-f]+$/i);
   assert.ok(artifact.bytecode.length > 200);
+  assert.equal(parseBytecode(artifact.bytecode), artifact.bytecode);
   const names = artifact.abi.map((entry) => entry.name).filter(Boolean);
   assert.ok(names.includes("mint"));
   assert.ok(names.includes("ownerOf"));
